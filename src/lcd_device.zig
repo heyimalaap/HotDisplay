@@ -149,13 +149,13 @@ pub const LcdDevice = struct {
         try self.send_pkt();
     }
 
-    pub fn full_draw(self: *LcdDevice, img_data: [LCD_DIM1 * LCD_DIM2 * LCD_CDPT]u8) !void {
+    pub fn full_draw(self: *LcdDevice, img_data: *[LCD_DIM1 * LCD_DIM2 * LCD_CDPT]u8) !void {
         const pkt = self.command_packet();
         var remaining_bytes: usize = LCD_DIM1 * LCD_DIM2 * LCD_CDPT;
         var first_pkt_sent = false;
         var state = FullDrawState.Start;
         var sequence: u8 = 1;
-        var offset: u16 = 0;
+        var offset: usize = 0;
         while (remaining_bytes > 0) {
             const send_size = @min(4096, remaining_bytes);
             if (!first_pkt_sent) {
@@ -170,11 +170,11 @@ pub const LcdDevice = struct {
                         .state = state,
                         .length = send_size,
                         .sequence = sequence,
-                        .offset = offset,
+                        .offset = @as(u16, @intCast(offset & 0xffff)),
                     }
                 }
             };
-            @memcpy(self.data(), img_data[offset..offset+send_size]);
+            @memcpy(self.data()[0..send_size], img_data[offset..offset+send_size]);
             try self.send_pkt();
 
             remaining_bytes -= send_size;
